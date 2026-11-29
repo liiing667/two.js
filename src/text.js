@@ -369,22 +369,30 @@ export class Text extends Shape {
         `${text._size}px/${text._leading}px`,
         text._family,
       ].join(' ');
-      const metrics = ctx.measureText(text.value, 0, 0);
-      const height =
-        metrics.actualBoundingBoxDescent + metrics.actualBoundingBoxAscent;
+      ctx.textAlign = 'start';
+      ctx.textBaseline = 'alphabetic';
+      const metrics = ctx.measureText(text.value);
+      const actualHeight =
+        metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
       return {
         width: metrics.width,
-        height,
+        height: actualHeight || text._size,
+        actualBoundingBoxAscent: metrics.actualBoundingBoxAscent || 0,
+        actualBoundingBoxDescent: metrics.actualBoundingBoxDescent || 0,
+        fontBoundingBoxAscent: metrics.fontBoundingBoxAscent || 0,
+        fontBoundingBoxDescent: metrics.fontBoundingBoxDescent || 0,
       };
     } else {
-      const width = this.value.length * this.size * Text.Ratio;
-      const height = this.leading;
+      const width = text.value.length * text.size * Text.Ratio;
+      const height = text.leading;
       console.warn(
         'Two.Text: unable to accurately measure text, so using an approximation.',
       );
       return {
         width,
         height,
+        actualBoundingBoxAscent: 0,
+        actualBoundingBoxDescent: 0,
       };
     }
   }
@@ -542,31 +550,64 @@ export class Text extends Shape {
 
     matrix = shallow ? this.matrix : this.worldMatrix;
 
-    const { width, height } = Text.Measure(this);
+    const {
+      width,
+      height,
+      actualBoundingBoxAscent,
+      actualBoundingBoxDescent,
+    } = Text.Measure(this);
     const border = (this._linewidth || 0) / 2;
+    const isRtl = this._direction === 'rtl';
 
+    // Compute left / right from alignment, taking direction into account.
     switch (this.alignment) {
       case 'left':
-        left = -border;
-        right = width + border;
+        if (isRtl) {
+          left = -(width + border);
+          right = border;
+        } else {
+          left = -border;
+          right = width + border;
+        }
         break;
       case 'right':
-        left = -(width + border);
-        right = border;
+        if (isRtl) {
+          left = -border;
+          right = width + border;
+        } else {
+          left = -(width + border);
+          right = border;
+        }
         break;
       default:
         left = -(width / 2 + border);
         right = width / 2 + border;
     }
 
+    // Compute top / bottom from baseline using the same semantic as the
+    // renderers: canvas maps 'baseline'→'alphabetic', SVG maps
+    // 'baseline'→'alphabetic'.  We approximate with actual bounding-box
+    // metrics so that the bounding rect stays consistent with what the
+    // browser actually paints.
     switch (this.baseline) {
-      case 'middle':
-        top = -(height / 2 + border);
-        bottom = height / 2 + border;
+      case 'top':
+        top = -border;
+        bottom = height + border;
         break;
-      default:
+      case 'bottom':
         top = -(height + border);
         bottom = border;
+        break;
+      case 'baseline':
+        // Baseline is at y = 0.  Text extends upward (ascent) and
+        // downward (descent) from the baseline.
+        top = -(actualBoundingBoxAscent + border);
+        bottom = actualBoundingBoxDescent + border;
+        break;
+      default:
+        // 'middle'
+        top = -(height / 2 + border);
+        bottom = height / 2 + border;
     }
 
     const [ax, ay] = matrix.multiply(left, top);

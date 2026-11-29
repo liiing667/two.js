@@ -818,6 +818,107 @@ const canvas = {
 
       return this.flagReset();
     },
+
+    /**
+     * Compute a boundary table (width, left / right edges) for text that is
+     * consistent with the canvas renderer's own baseline and alignment
+     * mappings.  The returned rect matches what the browser actually paints.
+     */
+    getBoundingClientRect: function (rect) {
+      if (!rect) {
+        rect = {};
+      }
+
+      if (!canvas._measureCanvas) {
+        if (typeof document !== 'undefined') {
+          canvas._measureCanvas = document.createElement('canvas');
+        }
+      }
+      const measureCanvas = canvas._measureCanvas;
+      if (!measureCanvas) {
+        return rect;
+      }
+
+      const ctx = measureCanvas.getContext('2d');
+
+      ctx.font = [
+        this._style,
+        this._weight,
+        this._size + 'px/' + this._leading + 'px',
+        this._family,
+      ].join(' ');
+
+      ctx.textAlign = 'start';
+      ctx.textBaseline = canvas.baselines[this._baseline] || this._baseline;
+
+      const metrics = ctx.measureText(this._value);
+      let width = metrics.width;
+      let height =
+        metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+
+      if (this._linewidth && !canvas.isHidden.test(this._stroke)) {
+        width += this._linewidth * 2;
+        height += this._linewidth * 2;
+      }
+
+      const w = width / 2;
+      const h = height / 2;
+
+      // Horizontal edges – honour text direction
+      const alignment = canvas.alignments[this._alignment] || this._alignment;
+      const isRtl = this._direction === 'rtl';
+
+      switch (alignment) {
+        case 'left':
+        case 'start':
+          if (isRtl) {
+            rect.left = -width;
+            rect.right = 0;
+          } else {
+            rect.left = 0;
+            rect.right = width;
+          }
+          break;
+        case 'right':
+        case 'end':
+          if (isRtl) {
+            rect.left = 0;
+            rect.right = width;
+          } else {
+            rect.left = -width;
+            rect.right = 0;
+          }
+          break;
+        default:
+          rect.left = -w;
+          rect.right = w;
+      }
+
+      // Vertical edges
+      switch (this._baseline) {
+        case 'top':
+          rect.top = 0;
+          rect.bottom = height;
+          break;
+        case 'bottom':
+          rect.top = -height;
+          rect.bottom = 0;
+          break;
+        case 'baseline':
+          rect.top = -(metrics.actualBoundingBoxAscent || h);
+          rect.bottom = metrics.actualBoundingBoxDescent || h;
+          break;
+        default:
+          // middle
+          rect.top = -h;
+          rect.bottom = h;
+      }
+
+      rect.width = width;
+      rect.height = height;
+
+      return rect;
+    },
   },
 
   'linear-gradient': {

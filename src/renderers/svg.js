@@ -868,6 +868,109 @@ const svg = {
 
       return this.flagReset();
     },
+
+    /**
+     * Compute a boundary table (width, left / right edges) for text that is
+     * consistent with the SVG renderer's own baseline and alignment mappings.
+     * A shared canvas context is used for measurement so the result matches
+     * what the browser paints inside the <text> element.
+     */
+    getBoundingClientRect: function (rect) {
+      if (!rect) {
+        rect = {};
+      }
+
+      // Re-use a module-level measurement canvas (created lazily).
+      if (!svg._measureCanvas) {
+        if (typeof document !== 'undefined') {
+          svg._measureCanvas = document.createElement('canvas');
+        }
+      }
+      const measureCanvas = svg._measureCanvas;
+      if (!measureCanvas) {
+        return rect;
+      }
+
+      const ctx = measureCanvas.getContext('2d');
+      ctx.font = [
+        this._style,
+        this._weight,
+        this._size + 'px/' + this._leading + 'px',
+        this._family,
+      ].join(' ');
+
+      ctx.textAlign = 'start';
+      ctx.textBaseline = svg.baselines[this._baseline] || this._baseline;
+
+      const metrics = ctx.measureText(this._value);
+      let width = metrics.width;
+      let height =
+        metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+
+      if (this._linewidth && this._stroke && this._stroke !== 'none') {
+        width += this._linewidth * 2;
+        height += this._linewidth * 2;
+      }
+
+      const w = width / 2;
+      const h = height / 2;
+
+      // Horizontal edges – honour text direction
+      const alignment = svg.alignments[this._alignment] || this._alignment;
+      const isRtl = this._direction === 'rtl';
+
+      switch (alignment) {
+        case 'left':
+        case 'start':
+          if (isRtl) {
+            rect.left = -width;
+            rect.right = 0;
+          } else {
+            rect.left = 0;
+            rect.right = width;
+          }
+          break;
+        case 'right':
+        case 'end':
+          if (isRtl) {
+            rect.left = 0;
+            rect.right = width;
+          } else {
+            rect.left = -width;
+            rect.right = 0;
+          }
+          break;
+        default:
+          // center / middle
+          rect.left = -w;
+          rect.right = w;
+      }
+
+      // Vertical edges
+      switch (this._baseline) {
+        case 'top':
+          rect.top = 0;
+          rect.bottom = height;
+          break;
+        case 'bottom':
+          rect.top = -height;
+          rect.bottom = 0;
+          break;
+        case 'baseline':
+          rect.top = -(metrics.actualBoundingBoxAscent || h);
+          rect.bottom = metrics.actualBoundingBoxDescent || h;
+          break;
+        default:
+          // middle
+          rect.top = -h;
+          rect.bottom = h;
+      }
+
+      rect.width = width;
+      rect.height = height;
+
+      return rect;
+    },
   },
 
   'linear-gradient': {
