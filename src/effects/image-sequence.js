@@ -374,6 +374,7 @@ export class ImageSequence extends Rectangle {
 
     // Clear animation callbacks
     this._onLastFrame = null;
+    this._flagIndex = false;
 
     // Unbind textures collection events
     if (this.textures && typeof this.textures.unbind === 'function') {
@@ -403,6 +404,10 @@ export class ImageSequence extends Rectangle {
     if (effect) {
       if (this._flagTextures) {
         this._amount = effect.length;
+        if (this._playing) {
+          this._index = -1;
+          this._flagIndex = true;
+        }
       }
 
       if (this._flagFrameRate) {
@@ -537,6 +542,10 @@ const proto = {
 
       // Bind Initial Textures
       bindTextures(this._textures);
+
+      // Reset animation state to prevent old texture flash after swap
+      this._index = this._firstFrame;
+      this._flagIndex = true;
     },
   },
   firstFrame: {
