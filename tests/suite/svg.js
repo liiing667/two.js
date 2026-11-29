@@ -338,6 +338,66 @@
     QUnit.Utils.addInstanceToTest(assert.test, two);
   });
 
+
+  QUnit.test('Two.LinearGradient stop replacement reflects in SVG', function (assert) {
+    assert.expect(4);
+
+    var two = new Two({
+      width: 400,
+      height: 400,
+    });
+
+    var gradient = two.makeLinearGradient(
+      0,
+      -two.height / 2,
+      0,
+      two.height / 2,
+      new Two.Gradient.Stop(0, 'red'),
+      new Two.Gradient.Stop(1, 'blue')
+    );
+
+    var rect = two.makeRectangle(
+      two.width / 2,
+      two.height / 2,
+      two.width / 4,
+      two.height / 4
+    );
+    rect.fill = gradient;
+
+    two.update();
+
+    var elem = two.renderer.domElement.querySelector('#' + gradient.id);
+
+    assert.ok(
+      elem.innerHTML.indexOf('stop-color="red"') < elem.innerHTML.indexOf('stop-color="blue"'),
+      'Initial gradient: red stop appears before blue stop.'
+    );
+
+    gradient.stops = [
+      new Two.Gradient.Stop(0, 'blue'),
+      new Two.Gradient.Stop(1, 'red')
+    ];
+
+    two.update();
+
+    assert.ok(
+      elem.innerHTML.indexOf('stop-color="blue"') < elem.innerHTML.indexOf('stop-color="red"'),
+      'After replacement: blue stop appears before red stop.'
+    );
+    assert.equal(
+      /stop-color="blue"/g.test(elem.innerHTML),
+      true,
+      'Left stop is blue after replacement.'
+    );
+    assert.equal(
+      /stop-color="red"/g.test(elem.innerHTML),
+      true,
+      'Right stop is red after replacement.'
+    );
+
+    QUnit.Utils.addInstanceToTest(assert.test, two);
+  });
+
   QUnit.test('two.makeImage (Simple)', function (assert) {
     assert.expect(2);
     assert.done = assert.async(1);

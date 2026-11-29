@@ -918,13 +918,8 @@ const svg = {
       }
 
       if (this._flagStops) {
-        const lengthChanged =
-          this._renderer.elem.childNodes.length !== this.stops.length;
-
-        if (lengthChanged) {
-          while (this._renderer.elem.lastChild) {
-            this._renderer.elem.removeChild(this._renderer.elem.lastChild);
-          }
+        while (this._renderer.elem.lastChild) {
+          this._renderer.elem.removeChild(this._renderer.elem.lastChild);
         }
 
         for (let i = 0; i < this.stops.length; i++) {
@@ -947,9 +942,7 @@ const svg = {
             svg.setAttributes(stop._renderer.elem, attrs);
           }
 
-          if (lengthChanged) {
-            this._renderer.elem.appendChild(stop._renderer.elem);
-          }
+          this._renderer.elem.appendChild(stop._renderer.elem);
           stop.flagReset();
         }
       }
@@ -1013,13 +1006,8 @@ const svg = {
       }
 
       if (this._flagStops) {
-        const lengthChanged =
-          this._renderer.elem.childNodes.length !== this.stops.length;
-
-        if (lengthChanged) {
-          while (this._renderer.elem.lastChild) {
-            this._renderer.elem.removeChild(this._renderer.elem.lastChild);
-          }
+        while (this._renderer.elem.lastChild) {
+          this._renderer.elem.removeChild(this._renderer.elem.lastChild);
         }
 
         for (let i = 0; i < this.stops.length; i++) {
@@ -1042,9 +1030,7 @@ const svg = {
             svg.setAttributes(stop._renderer.elem, attrs);
           }
 
-          if (lengthChanged) {
-            this._renderer.elem.appendChild(stop._renderer.elem);
-          }
+          this._renderer.elem.appendChild(stop._renderer.elem);
           stop.flagReset();
         }
       }

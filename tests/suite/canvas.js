@@ -266,6 +266,51 @@
     );
   });
 
+  QUnit.test('Two.LinearGradient stop replacement sync with SVG', function (assert) {
+    assert.expect(4);
+
+    var two = new Two({
+      type: Two.Types.canvas,
+      width: 400,
+      height: 400,
+      ratio: deviceRatio,
+    });
+
+    var gradient = two.makeLinearGradient(
+      0,
+      -two.height / 2,
+      0,
+      two.height / 2,
+      new Two.Gradient.Stop(0, 'red'),
+      new Two.Gradient.Stop(1, 'blue')
+    );
+
+    var rect = two.makeRectangle(
+      two.width / 2,
+      two.height / 2,
+      two.width / 4,
+      two.height / 4
+    );
+    rect.fill = gradient;
+
+    two.update();
+
+    assert.equal(gradient.stops[0].color, 'red', 'Initial left stop is red.');
+    assert.equal(gradient.stops[1].color, 'blue', 'Initial right stop is blue.');
+
+    gradient.stops = [
+      new Two.Gradient.Stop(0, 'blue'),
+      new Two.Gradient.Stop(1, 'red')
+    ];
+
+    two.update();
+
+    assert.equal(gradient.stops[0].color, 'blue', 'Replaced left stop is blue.');
+    assert.equal(gradient.stops[1].color, 'red', 'Replaced right stop is red.');
+
+    QUnit.Utils.addInstanceToTest(assert.test, two);
+  });
+
   QUnit.test('two.makeImage (Simple)', function (assert) {
     assert.expect(1);
     assert.done = assert.async(1);
