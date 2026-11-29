@@ -156,6 +156,9 @@ function buildPathHitParts(path, precision = DEFAULT_PRECISION) {
   let firstPoint = null;
   let lastPoint = null;
   let prevVertex = null;
+  let firstVertex = null;
+  let lastVertex = null;
+  let hasCurveCommand = false;
 
   const closePolygon = (forceClose = false) => {
     if (!currentPolygon) {
@@ -168,10 +171,47 @@ function buildPathHitParts(path, precision = DEFAULT_PRECISION) {
       lastPoint &&
       !pointsEqual(firstPoint, lastPoint)
     ) {
-      const closingPoint = createPoint(firstPoint.x, firstPoint.y);
-      segments.push({ a: lastPoint, b: closingPoint });
-      currentPolygon.push(closingPoint);
-      lastPoint = closingPoint;
+      if (
+        hasCurveCommand &&
+        lastVertex &&
+        firstVertex &&
+        lastVertex.controls &&
+        firstVertex.controls
+      ) {
+        const right = lastVertex.controls.right;
+        const left = firstVertex.controls.left;
+        let x2 = (right || lastVertex).x;
+        let y2 = (right || lastVertex).y;
+        let x3 = (left || firstVertex).x;
+        let y3 = (left || firstVertex).y;
+        if (right && lastVertex._relative) {
+          x2 += lastVertex.x;
+          y2 += lastVertex.y;
+        }
+        if (left && firstVertex._relative) {
+          x3 += firstVertex.x;
+          y3 += firstVertex.y;
+        }
+        if (
+          !(Math.abs(lastVertex.x - firstVertex.x) < 0.001 &&
+            Math.abs(lastVertex.y - firstVertex.y) < 0.001)
+        ) {
+          const amount = (limit || Curve.RecursionLimit) + 1;
+          for (let j = 1; j < amount; j++) {
+            const t = j / amount;
+            appendPoint(createPoint(
+              getComponentOnCubicBezier(t, lastVertex.x, x2, x3, firstVertex.x),
+              getComponentOnCubicBezier(t, lastVertex.y, y2, y3, firstVertex.y)
+            ));
+          }
+        }
+      } else {
+        const closingPoint = createPoint(firstPoint.x, firstPoint.y);
+        segments.push({ a: lastPoint, b: closingPoint });
+        currentPolygon.push(closingPoint);
+        lastPoint = closingPoint;
+      }
+      appendPoint(createPoint(firstPoint.x, firstPoint.y));
     }
 
     if (
@@ -186,6 +226,9 @@ function buildPathHitParts(path, precision = DEFAULT_PRECISION) {
     currentPolygon = null;
     firstPoint = null;
     lastPoint = null;
+    firstVertex = null;
+    lastVertex = null;
+    hasCurveCommand = false;
   };
 
   const appendPoint = (pt) => {
@@ -218,6 +261,7 @@ function buildPathHitParts(path, precision = DEFAULT_PRECISION) {
       currentPolygon = [pt];
       firstPoint = pt;
       lastPoint = pt;
+      firstVertex = vertex;
       prevVertex = vertex;
       continue;
     }
@@ -229,6 +273,7 @@ function buildPathHitParts(path, precision = DEFAULT_PRECISION) {
     if (command === Commands.line) {
       appendPoint(createPoint(vertex.x, vertex.y));
     } else if (command === Commands.curve) {
+      hasCurveCommand = true;
       // Match getSubdivisions' sampling without constructing Anchors (and
       // their control vectors) that are immediately copied into plain points.
       const right = prevVertex.controls && prevVertex.controls.right;
@@ -270,6 +315,7 @@ function buildPathHitParts(path, precision = DEFAULT_PRECISION) {
     }
 
     prevVertex = vertex;
+    lastVertex = vertex;
   }
 
   if (currentPolygon) {
