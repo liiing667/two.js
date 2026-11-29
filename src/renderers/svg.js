@@ -903,8 +903,19 @@ const svg = {
 
       // If there is no attached DOM element yet,
       // create it with all necessary attributes.
+      // Always populate every property on first creation instead of relying
+      // on flags, which may be false after a renderer switch or release().
+      // Otherwise SVG defaults (e.g. x1=0 y1=0) place the gradient at the
+      // top-left corner rather than at the stored endpoint coordinates.
       if (!this._renderer.elem) {
         changed.id = this._id;
+        changed.x1 = this.left._x;
+        changed.y1 = this.left._y;
+        changed.x2 = this.right._x;
+        changed.y2 = this.right._y;
+        changed.spreadMethod = this._spread;
+        changed.gradientUnits = this._units;
+        this._flagStops = true;
         this._renderer.elem = svg.createElement('linearGradient', changed);
 
         // Otherwise apply all pending attributes
@@ -998,8 +1009,17 @@ const svg = {
 
       // If there is no attached DOM element yet,
       // create it with all necessary attributes.
+      // Always populate every property on first creation (see linear-gradient above).
       if (!this._renderer.elem) {
         changed.id = this._id;
+        changed.cx = this.center._x;
+        changed.cy = this.center._y;
+        changed.fx = this.focal._x;
+        changed.fy = this.focal._y;
+        changed.r = this._radius;
+        changed.spreadMethod = this._spread;
+        changed.gradientUnits = this._units;
+        this._flagStops = true;
         this._renderer.elem = svg.createElement('radialGradient', changed);
 
         // Otherwise apply all pending attributes
