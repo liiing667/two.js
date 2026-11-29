@@ -1396,6 +1396,13 @@ function replaceParent(child, newParent) {
 
   delete child.parent;
 
+  // When a Group is removed from the scene graph, recursively detach
+  // its descendants so they cannot retain stale parent references,
+  // hold canvas events, or be reached through orphaned subtrees.
+  if (!newParent && child instanceof Group && child.children && child.children.length > 0) {
+    detachDescendants(child.children);
+  }
+
   function add() {
     if (newParent.subtractions.length > 0) {
       index = Array.prototype.indexOf.call(newParent.subtractions, child);
@@ -1430,6 +1437,27 @@ function replaceParent(child, newParent) {
     if (index < 0) {
       parent.subtractions.push(child);
       parent._flagSubtractions = true;
+    }
+  }
+}
+
+/**
+ * Recursively detach all descendants of a removed group without
+ * removing them from the group's own children array, so that
+ * {@link Two.Group#dispose} can still find and clean them up.
+ * @param {Two.Group.Children} children
+ */
+function detachDescendants(children) {
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    if (!child) {
+      continue;
+    }
+    // Break the parent link so hit-test traversal and visibility
+    // walks cannot follow the orphaned chain back into the scene.
+    child.parent = undefined;
+    if (child instanceof Group && child.children && child.children.length > 0) {
+      detachDescendants(child.children);
     }
   }
 }

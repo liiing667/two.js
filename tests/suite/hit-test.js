@@ -205,3 +205,89 @@ QUnit.test('Two#getShapesAtPoint respects options', function (assert) {
     'Scene group honours visibleOnly option.'
   );
 });
+
+QUnit.test('Removed group children are excluded from hit-test on scene', function (assert) {
+  assert.expect(4);
+
+  var two = new Two({ width: 400, height: 400, autostart: false });
+
+  var group = new Two.Group();
+  var rect = new Two.Rectangle(100, 100, 50, 50);
+  var circle = new Two.Circle(200, 200, 25);
+  group.add(rect, circle);
+  two.scene.add(group);
+  two.update();
+
+  var hitsBefore = two.getShapesAtPoint(125, 125);
+  assert.ok(
+    hitsBefore.indexOf(rect) > -1,
+    'Rectangle found before group removal.'
+  );
+
+  two.bind('update', function () {
+    two.scene.remove(group);
+  });
+  two.update();
+  two.unbind('update');
+
+  assert.equal(
+    two.scene.children.length,
+    0,
+    'Scene root child count is zero after group removal.'
+  );
+
+  var hitsAfter = two.getShapesAtPoint(125, 125);
+  assert.deepEqual(
+    hitsAfter,
+    [],
+    'No shapes found at previously occupied point after group removal.'
+  );
+
+  group.dispose();
+
+  var childEventsRemaining = false;
+  if (rect._bound) childEventsRemaining = true;
+  if (circle._bound) childEventsRemaining = true;
+  assert.ok(
+    !childEventsRemaining,
+    'Removed group children have no bound events after dispose.'
+  );
+});
+
+QUnit.test('Removed group descendants have broken parent chain', function (assert) {
+  assert.expect(4);
+
+  var two = new Two({ width: 400, height: 400, autostart: false });
+
+  var outerGroup = new Two.Group();
+  var innerGroup = new Two.Group();
+  var rect = new Two.Rectangle(100, 100, 50, 50);
+  var circle = new Two.Circle(200, 200, 25);
+
+  innerGroup.add(rect);
+  outerGroup.add(innerGroup, circle);
+  two.scene.add(outerGroup);
+  two.update();
+
+  assert.equal(rect.parent, innerGroup, 'Rectangle parent is inner group.');
+  assert.equal(circle.parent, outerGroup, 'Circle parent is outer group.');
+
+  two.bind('update', function () {
+    two.scene.remove(outerGroup);
+  });
+  two.update();
+  two.unbind('update');
+
+  assert.strictEqual(
+    rect.parent,
+    undefined,
+    'Nested descendant has no parent after group removal.'
+  );
+  assert.strictEqual(
+    circle.parent,
+    undefined,
+    'Direct child has no parent after group removal.'
+  );
+
+  outerGroup.dispose();
+});
