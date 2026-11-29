@@ -229,6 +229,7 @@ const proto = {
     set: function (v) {
       this._radius = v;
       this._flagRadius = true;
+      this._renderer.flagVertices();
     },
   },
 };

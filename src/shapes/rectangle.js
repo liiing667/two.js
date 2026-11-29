@@ -241,6 +241,7 @@ const proto = {
     set: function (v) {
       this._width = v;
       this._flagWidth = true;
+      this._renderer.flagVertices();
     },
   },
   height: {
@@ -251,6 +252,7 @@ const proto = {
     set: function (v) {
       this._height = v;
       this._flagHeight = true;
+      this._renderer.flagVertices();
     },
   },
   origin: {

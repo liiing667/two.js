@@ -125,7 +125,7 @@ const webgl = {
           this._renderer.scale.y *= parent._renderer.scale.y;
         }
 
-        if (flagParentMatrix) {
+        if (flagParentMatrix || flagMatrix) {
           this._flagMatrix = true;
         }
       }
@@ -1941,6 +1941,8 @@ export class Renderer extends Events {
     h = height * this.ratio;
 
     ctx.viewport(0, 0, w, h);
+
+    ctx.clear(ctx.STENCIL_BUFFER_BIT);
 
     this.programs.resolution.width = w;
     this.programs.resolution.height = h;

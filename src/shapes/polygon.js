@@ -288,6 +288,7 @@ const proto = {
     set: function (v) {
       this._width = v;
       this._flagWidth = true;
+      this._renderer.flagVertices();
       this._radius = Math.max(this.width, this.height) / 2;
     },
   },
@@ -299,6 +300,7 @@ const proto = {
     set: function (v) {
       this._height = v;
       this._flagHeight = true;
+      this._renderer.flagVertices();
       this._radius = Math.max(this.width, this.height) / 2;
     },
   },
@@ -310,6 +312,7 @@ const proto = {
     set: function (v) {
       this._sides = v;
       this._flagSides = true;
+      this._renderer.flagVertices();
     },
   },
 };

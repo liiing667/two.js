@@ -278,6 +278,7 @@ const proto = {
     set: function (v) {
       this._innerRadius = v;
       this._flagInnerRadius = true;
+      this._renderer.flagVertices();
     },
   },
   outerRadius: {
@@ -288,6 +289,7 @@ const proto = {
     set: function (v) {
       this._outerRadius = v;
       this._flagOuterRadius = true;
+      this._renderer.flagVertices();
     },
   },
   sides: {
@@ -298,6 +300,7 @@ const proto = {
     set: function (v) {
       this._sides = v;
       this._flagSides = true;
+      this._renderer.flagVertices();
     },
   },
 };
